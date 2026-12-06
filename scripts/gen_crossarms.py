@@ -29,9 +29,10 @@ gap beside the pole: the LADWP double-arming bolt, the same on wood and fibergla
 The old fiberglass spacer block is drawn as the bolt too.
 
 V-braces (BlockCrossarmBrace) go one block below the arm, in front of the pole. A brace's point is
-bolted to the pole's face; each leg runs up to the arm's front face one block out to that side, and
-is drawn only while the arm carries on that far (left / right in its blockstate). Their models use
-the same coordinates, with the arm in the block above (y 1..2).
+bolted to the pole's face; each leg runs up under the arm and is clamped to its underside on its
+centre line, BRACE_REACH out to that side (issue #44: under the arm, clear of its front face, where
+signs and bolts go), and is drawn only while the arm carries on that way (left / right in its
+blockstate). Their models use the same coordinates, with the arm in the block above (y 1..2).
 """
 
 import json
@@ -76,8 +77,10 @@ BRACES = {
     'metal': ('realgrid:blocks/crossarm_galvanized', 0.8 * PX),
 }
 BRACE_POINT = (0.5, 0.55, 15.2 * PX)     # where the point is bolted to the pole's face
-BRACE_REACH = 1.0                        # how far out either side the legs meet the arm
-BRACE_TOP = 1.0 + ARM_LO + 1.5 * PX      # where a leg meets the arm's front face, in the block above
+BRACE_REACH = 1.4                        # how far out either side the legs meet the arm; stays on the next segment
+BRACE_FOOT = 1.5 * PX                    # half the width of the clamp plate a leg ends in
+ARM_UNDER = 1.0 + ARM_LO                 # the arm's underside, in the block above
+BRACE_TOP = 1.0 + ARM_LO + 1.5 * PX      # where an alley brace's strap meets the arm's front face
 BRACE_FRONT = ARM_LO - 0.4 * PX          # just in front of the arm's front face
 
 
@@ -93,11 +96,14 @@ def brace_model(kind, left, right):
     for on, sign in ((left, -1), (right, 1)):
         if not on:
             continue
-        end = (px + sign * BRACE_REACH, BRACE_TOP, BRACE_FRONT)
+        foot = ARM_UNDER - 0.6 * PX                                       # the clamp plate's underside
+        end = (px + sign * BRACE_REACH, foot - half, ARM_MID_Z)
         obj.use('strap')
         obj.tube([(px + sign * 1.5 * PX, py + 0.5 * PX, pz), end], half, sides=4)
         obj.use('clamp')
-        obj.box((end[0] - 1 * PX, end[1] - 1 * PX, end[2] - 1 * PX), (end[0] + 1 * PX, end[1] + 1 * PX, ARM_LO))   # bolt into the arm
+        obj.box((end[0] - BRACE_FOOT, foot, ARM_LO + 0.5 * PX), (end[0] + BRACE_FOOT, ARM_UNDER, 1.0 - 0.5 * PX))  # clamp plate under the arm
+        obj.box((end[0] - 0.75 * PX, foot - 1.2 * PX, ARM_MID_Z - 0.75 * PX),
+                (end[0] + 0.75 * PX, foot, ARM_MID_Z + 0.75 * PX))         # its bolt's nut
     return obj.text()
 
 
