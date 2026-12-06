@@ -93,3 +93,8 @@ server-smoke.log
 
 # Python bytecode from the asset generators
 __pycache__/
+
+# Secrets (dev-configurations templates/java-gradle.gitignore)
+*.env
+.env.*
+*credentials*
