@@ -3,7 +3,8 @@
   "credit": "Model made by Brandon Holt (RinRin Blissgreen)",
   "textures": {
     "0": "realgrid:blocks/fiberglass_insulators",
-    "particle": "realgrid:blocks/fiberglass_insulators"
+    "particle": "realgrid:blocks/fiberglass_insulators",
+    "rg_bracket": "realgrid:blocks/crossarm_galvanized"
   },
   "elements": [
     {
@@ -908,6 +909,420 @@
           ],
           "rotation": 270,
           "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "side_mount_bracket",
+      "from": [
+        4.75,
+        9.75,
+        23.5
+      ],
+      "to": [
+        11.2,
+        10.35,
+        26
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.8,
+            9.65,
+            11.25,
+            10.25
+          ]
+        },
+        "south": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            9.65,
+            11.2,
+            10.25
+          ]
+        },
+        "west": {
+          "texture": "#rg_bracket",
+          "uv": [
+            13.5,
+            9.65,
+            16.0,
+            10.25
+          ]
+        },
+        "east": {
+          "texture": "#rg_bracket",
+          "uv": [
+            0,
+            9.65,
+            2.5,
+            10.25
+          ]
+        },
+        "up": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            13.5,
+            11.2,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            0,
+            11.2,
+            2.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "side_mount_bracket",
+      "from": [
+        4.75,
+        9.75,
+        24.5
+      ],
+      "to": [
+        5.35,
+        16.6,
+        26
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rg_bracket",
+          "uv": [
+            10.65,
+            3.4,
+            11.25,
+            10.25
+          ]
+        },
+        "south": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            3.4,
+            5.35,
+            10.25
+          ]
+        },
+        "west": {
+          "texture": "#rg_bracket",
+          "uv": [
+            14.5,
+            3.4,
+            16.0,
+            10.25
+          ]
+        },
+        "east": {
+          "texture": "#rg_bracket",
+          "uv": [
+            0,
+            3.4,
+            1.5,
+            10.25
+          ]
+        },
+        "up": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            14.5,
+            5.35,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            0,
+            5.35,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "side_mount_bracket",
+      "from": [
+        10.6,
+        9.75,
+        24.5
+      ],
+      "to": [
+        11.2,
+        16.6,
+        26
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.8,
+            3.4,
+            5.4,
+            10.25
+          ]
+        },
+        "south": {
+          "texture": "#rg_bracket",
+          "uv": [
+            10.6,
+            3.4,
+            11.2,
+            10.25
+          ]
+        },
+        "west": {
+          "texture": "#rg_bracket",
+          "uv": [
+            14.5,
+            3.4,
+            16.0,
+            10.25
+          ]
+        },
+        "east": {
+          "texture": "#rg_bracket",
+          "uv": [
+            0,
+            3.4,
+            1.5,
+            10.25
+          ]
+        },
+        "up": {
+          "texture": "#rg_bracket",
+          "uv": [
+            10.6,
+            14.5,
+            11.2,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#rg_bracket",
+          "uv": [
+            10.6,
+            0,
+            11.2,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "side_mount_bracket",
+      "from": [
+        4.75,
+        16,
+        24.5
+      ],
+      "to": [
+        11.2,
+        16.6,
+        31
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.8,
+            3.4,
+            11.25,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            3.4,
+            11.2,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#rg_bracket",
+          "uv": [
+            9.5,
+            3.4,
+            16.0,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#rg_bracket",
+          "uv": [
+            9.5,
+            3.4,
+            16.0,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            9.5,
+            11.2,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#rg_bracket",
+          "uv": [
+            4.75,
+            9.5,
+            11.2,
+            16.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "side_mount_bracket",
+      "from": [
+        7,
+        16.6,
+        28
+      ],
+      "to": [
+        9,
+        17.2,
+        30
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            2.8,
+            9,
+            3.4
+          ]
+        },
+        "south": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            2.8,
+            9,
+            3.4
+          ]
+        },
+        "west": {
+          "texture": "#rg_bracket",
+          "uv": [
+            2,
+            2.8,
+            4,
+            3.4
+          ]
+        },
+        "east": {
+          "texture": "#rg_bracket",
+          "uv": [
+            12,
+            2.8,
+            14,
+            3.4
+          ]
+        },
+        "up": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            2,
+            9,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            12,
+            9,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "name": "side_mount_bracket",
+      "from": [
+        7,
+        9.4,
+        28
+      ],
+      "to": [
+        9,
+        10,
+        30
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            10,
+            9,
+            10.6
+          ]
+        },
+        "south": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            10,
+            9,
+            10.6
+          ]
+        },
+        "west": {
+          "texture": "#rg_bracket",
+          "uv": [
+            2,
+            10,
+            4,
+            10.6
+          ]
+        },
+        "east": {
+          "texture": "#rg_bracket",
+          "uv": [
+            12,
+            10,
+            14,
+            10.6
+          ]
+        },
+        "up": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            2,
+            9,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#rg_bracket",
+          "uv": [
+            7,
+            12,
+            9,
+            14
+          ]
         }
       }
     }
