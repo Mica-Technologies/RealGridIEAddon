@@ -4,6 +4,6 @@ public class TileEntityHendrixVTI3CoreSideSmall extends TileEntityInsulatorBase
 {
     public TileEntityHendrixVTI3CoreSideSmall()
     {
-        super(InsulatorGeometry.SIDE_MOUNT);
+        super(InsulatorGeometry.SIDE_MOUNT.raisedBy(2));
     }
 }

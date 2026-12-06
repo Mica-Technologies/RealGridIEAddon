@@ -56,6 +56,21 @@ public final class InsulatorGeometry
         return new InsulatorGeometry(true, northOffset, northBounds, armLiftPx);
     }
 
+    /**
+     * This geometry for a model drawn {@code px} pixels higher than its preset expects (lower if
+     * negative): the wire point and box rise with it, and it rises that much less when hung off a
+     * crossarm, so its wire point still meets the arm's centre line. {@code scripts/gen_insulator_seats.py}
+     * reads the value from the leaf tile entity to lift the on-arm models by the same amount.
+     */
+    public InsulatorGeometry raisedBy(double px)
+    {
+        double d = px / 16.0;
+        float[] b = northBounds.clone();
+        b[1] = (float) Math.max(0, Math.min(1, b[1] + d));
+        b[4] = (float) Math.max(0, Math.min(1, b[4] + d));
+        return new InsulatorGeometry(usesRotation, northOffset.add(0, d, 0), b, armLiftPx - px);
+    }
+
     /** @return how far a direction-dependent preset rises when hung off a crossarm, in pixels */
     public double armLiftPx()
     {

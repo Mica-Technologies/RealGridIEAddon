@@ -4,6 +4,6 @@ public class TileEntityWireGuideInsulator2 extends TileEntityInsulatorBase
 {
     public TileEntityWireGuideInsulator2()
     {
-        super(InsulatorGeometry.SIDE_MOUNT);
+        super(InsulatorGeometry.SIDE_MOUNT.raisedBy(-1));
     }
 }
