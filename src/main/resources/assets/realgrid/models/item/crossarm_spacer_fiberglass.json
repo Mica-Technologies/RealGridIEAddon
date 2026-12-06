@@ -1,5 +1,5 @@
 {
-  "parent": "realgrid:block/crossarm/spacer_fiberglass/round",
+  "parent": "realgrid:block/crossarm/spacer_wood/plain",
   "display": {
     "gui": {
       "rotation": [

@@ -1,26 +1,9 @@
 {
   "variants": {
-    "axis=z,style=plain": {
-      "model": "realgrid:crossarm/spacer_wood/plain",
-      "y": 0
+    "axis=z": {
+      "model": "realgrid:crossarm/spacer_wood/plain"
     },
-    "axis=z,style=square": {
-      "model": "realgrid:crossarm/spacer_wood/plain",
-      "y": 0
-    },
-    "axis=z,style=round": {
-      "model": "realgrid:crossarm/spacer_wood/plain",
-      "y": 0
-    },
-    "axis=x,style=plain": {
-      "model": "realgrid:crossarm/spacer_wood/plain",
-      "y": 90
-    },
-    "axis=x,style=square": {
-      "model": "realgrid:crossarm/spacer_wood/plain",
-      "y": 90
-    },
-    "axis=x,style=round": {
+    "axis=x": {
       "model": "realgrid:crossarm/spacer_wood/plain",
       "y": 90
     }

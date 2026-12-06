@@ -25,8 +25,8 @@ pole: one long strap from low on the pole up to the arm, in metal, wood or fiber
 it reaches far past a JSON model's limits.
 
 Back-to-back spacers (BlockCrossarmSpacer) tie two arms on opposite faces of a pole together, in the
-gap beside the pole: a double-arming bolt for wood, a spacer bracket with optional washers for
-fiberglass.
+gap beside the pole: the LADWP double-arming bolt, the same on wood and fiberglass arms (issue #45).
+The old fiberglass spacer block is drawn as the bolt too.
 
 V-braces (BlockCrossarmBrace) go one block below the arm, in front of the pole. A brace's point is
 bolted to the pole's face; each leg runs up to the arm's front face one block out to that side, and
@@ -386,35 +386,22 @@ def guy_blockstate():
 # z axis (the y=90 rotation turns it to x). The arm to the north faces north, so its 6 px section is
 # the south end of its block: z -6..0 here, front face at -6. The arm to the south: z 16..22.
 
-def spacer_boxes(kind, style):
+def spacer_boxes():
+    """LADWP's double-arming bolt: threaded the whole way, each arm clamped between a nut on its back
+    face (in the gap beside the pole) and a square washer and nut on its front face."""
     rod = [((7.5, 12.5, -7.6), (8.5, 13.5, 23.6))]                       # the bolt, through both arms
     nuts = [((7, 12, -7.2), (9, 14, -6.4)), ((7, 12, 22.4), (9, 14, 23.2))]
-    if kind == 'wood':
-        washers = [((6.5, 11.5, -6.4), (9.5, 14.5, -6)), ((6.5, 11.5, 22), (9.5, 14.5, 22.4))]
-        return rod + washers + nuts
-    spacer = [((5.5, 10.5, 0), (10.5, 11, 16)), ((5.5, 15, 0), (10.5, 15.5, 16)),   # a channel between the arms
-              ((5.5, 10.5, 0), (6, 15.5, 16)), ((5.5, 10.5, 0.4), (10.5, 15.5, 1.2)),
-              ((5.5, 10.5, 14.8), (10.5, 15.5, 15.6))]
-    if style == 'square':
-        washers = [((6, 11, -6.4), (10, 15, -6)), ((6, 11, 22), (10, 15, 22.4))]
-    elif style == 'round':
-        washers = [((6.5, 11.5, -6.4), (9.5, 14.5, -6)), ((6, 12, -6.4), (10, 14, -6)), ((7, 11, -6.4), (9, 15, -6)),
-                   ((6.5, 11.5, 22), (9.5, 14.5, 22.4)), ((6, 12, 22), (10, 14, 22.4)), ((7, 11, 22), (9, 15, 22.4))]
-    else:
-        washers = []
-    return spacer + rod + washers + nuts
+    washers = [((6.5, 11.5, -6.4), (9.5, 14.5, -6)), ((6.5, 11.5, 22), (9.5, 14.5, 22.4))]
+    inner = [((7, 12, 0), (9, 14, 0.8)), ((7, 12, 15.2), (9, 14, 16))]   # the nuts on the arms' back faces
+    return rod + washers + nuts + inner
 
 
-SPACER_STYLES = {'wood': ('plain',), 'fiberglass': ('plain', 'square', 'round')}
+SPACER_KINDS = ('wood', 'fiberglass')        # BlockCrossarmSpacer.Kind; both are drawn as the one bolt
+SPACER_MODEL = 'realgrid:crossarm/spacer_wood/plain'
 
 
-def spacer_blockstate(kind):
-    variants = {}
-    for axis, y in (('z', 0), ('x', 90)):
-        for style in ('plain', 'square', 'round'):
-            shown = style if style in SPACER_STYLES[kind] else 'plain'
-            variants['axis=%s,style=%s' % (axis, style)] = {'model': 'realgrid:crossarm/spacer_%s/%s' % (kind, shown), 'y': y}
-    return {'variants': variants}
+def spacer_blockstate():
+    return {'variants': {'axis=z': {'model': SPACER_MODEL}, 'axis=x': {'model': SPACER_MODEL, 'y': 90}}}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -547,18 +534,16 @@ def main():
                   HEADER + 'newmtl strap\nmap_Kd %s\nnewmtl clamp\nmap_Kd %s\n' % (texture, STEEL))
             write(os.path.join(BLOCKSTATE_DIR, 'crossarm_alley_brace_%s_%d.json' % (kind, length)),
                   json.dumps(alley_blockstate(kind, length), indent=2) + '\n')
-    for kind, styles in SPACER_STYLES.items():
-        folder = os.path.join(MODEL_DIR, 'spacer_%s' % kind)
-        os.makedirs(folder, exist_ok=True)
-        for style in styles:
-            write_json(os.path.join(folder, style + '.json'),
-                       json_model('steel', spacer_boxes(kind, style), {'steel': STEEL, 'particle': STEEL}))
-        write_json(os.path.join(BLOCKSTATE_DIR, 'crossarm_spacer_%s.json' % kind), spacer_blockstate(kind))
-        item = {'parent': 'realgrid:block/crossarm/spacer_%s/%s' % (kind, styles[-1]),
-                'display': {'gui': {'rotation': [30, 45, 0], 'scale': [0.5, 0.5, 0.5]},
-                            'ground': {'scale': [0.3, 0.3, 0.3]},
-                            'thirdperson_righthand': {'rotation': [75, 45, 0], 'scale': [0.3, 0.3, 0.3]},
-                            'firstperson_righthand': {'rotation': [0, 45, 0], 'scale': [0.35, 0.35, 0.35]}}}
+    folder = os.path.join(MODEL_DIR, 'spacer_wood')
+    os.makedirs(folder, exist_ok=True)
+    write_json(os.path.join(folder, 'plain.json'), json_model('steel', spacer_boxes(), {'steel': STEEL, 'particle': STEEL}))
+    item = {'parent': 'realgrid:block/crossarm/spacer_wood/plain',
+            'display': {'gui': {'rotation': [30, 45, 0], 'scale': [0.5, 0.5, 0.5]},
+                        'ground': {'scale': [0.3, 0.3, 0.3]},
+                        'thirdperson_righthand': {'rotation': [75, 45, 0], 'scale': [0.3, 0.3, 0.3]},
+                        'firstperson_righthand': {'rotation': [0, 45, 0], 'scale': [0.35, 0.35, 0.35]}}}
+    for kind in SPACER_KINDS:
+        write_json(os.path.join(BLOCKSTATE_DIR, 'crossarm_spacer_%s.json' % kind), spacer_blockstate())
         write_json(os.path.join(ITEM_MODEL_DIR, 'crossarm_spacer_%s.json' % kind), item)
 
 
