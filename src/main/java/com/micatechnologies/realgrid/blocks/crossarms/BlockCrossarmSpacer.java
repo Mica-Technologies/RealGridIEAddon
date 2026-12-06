@@ -1,7 +1,7 @@
 package com.micatechnologies.realgrid.blocks.crossarms;
 
-import blusunrize.immersiveengineering.common.util.Utils;
 import com.micatechnologies.realgrid.RealGrid;
+import com.micatechnologies.realgrid.init.ModBlocks;
 import com.micatechnologies.realgrid.init.RealGridRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -9,27 +9,33 @@ import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.IStringSerializable;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+
+import java.util.Random;
 
 /**
  * The middle of a back-to-back (double) crossarm, issue #38: two arms on opposite faces of a pole,
  * tied together beside the pole. The arms are ordinary {@link BlockCrossarm} segments; this block
  * goes in the gap between them, next to the pole, where it joins them at the arms' height.
  *
- * <p>On wood arms it is the double-arming bolt, threaded through both arms with a square washer and
- * nut on each arm's front face. On fiberglass arms it is a spacer bracket between them, bolted
- * through, with nothing, square washers or round washers (SCE's practice) on the front faces; the
- * Engineer's Hammer steps through those ({@link #STYLE}).
+ * <p>It is the LADWP double-arming bolt, threaded through both arms, on wood and fiberglass arms
+ * alike (issue #45: the same bolt is used for both). There is one item, {@link Kind#WOOD}'s. The
+ * {@link Kind#FIBERGLASS} block was a spacer bracket; it stays registered so worlds that have one
+ * still load, and is drawn as the same bolt, kept out of the creative tab, and drops and picks as
+ * the bolt.
  *
  * <p>{@link #AXIS} is the way the two arms face (away from each other along it). It needs an arm on
  * each side, facing away, and drops when either goes.
@@ -38,41 +44,7 @@ public class BlockCrossarmSpacer extends Block
 {
     public static final PropertyEnum<EnumFacing.Axis> AXIS =
         PropertyEnum.create("axis", EnumFacing.Axis.class, EnumFacing.Axis.X, EnumFacing.Axis.Z);
-    public static final PropertyEnum<Style> STYLE = PropertyEnum.create("style", Style.class);
-
-    /** What is on the arms' front faces where the bolts come through (fiberglass only). */
-    public enum Style implements IStringSerializable
-    {
-        PLAIN("plain"),
-        SQUARE("square"),
-        ROUND("round");
-
-        private final String name;
-
-        Style(String name)
-        {
-            this.name = name;
-        }
-
-        public Style next()
-        {
-            return values()[(ordinal() + 1) % values().length];
-        }
-
-        @Override
-        public String getName()
-        {
-            return name;
-        }
-
-        @Override
-        public String toString()
-        {
-            return name;
-        }
-    }
-
-    /** Wood arms (a double-arming bolt) or fiberglass ones (a spacer bracket). */
+    /** The double-arming bolt ({@link #WOOD}), and the old fiberglass bracket's block, kept for worlds. */
     public enum Kind
     {
         WOOD("wood"),
@@ -106,7 +78,7 @@ public class BlockCrossarmSpacer extends Block
         setTranslationKey(RealGrid.MODID + "." + registryName);
         setHardness(1.5f);
         setResistance(10.0f);
-        setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Z).withProperty(STYLE, Style.PLAIN));
+        setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Z));
         RealGridRegistry.registerBlock(this);
     }
 
@@ -122,21 +94,20 @@ public class BlockCrossarmSpacer extends Block
     @Override
     protected BlockStateContainer createBlockState()
     {
-        return new BlockStateContainer(this, AXIS, STYLE);
+        return new BlockStateContainer(this, AXIS);
     }
 
+    /** Bit 0 is the axis. Bits 1-2 held the old bracket's washer style, and are ignored. */
     @Override
     public IBlockState getStateFromMeta(int meta)
     {
-        Style[] styles = Style.values();
-        return getDefaultState().withProperty(AXIS, (meta & 1) == 0 ? EnumFacing.Axis.Z : EnumFacing.Axis.X)
-            .withProperty(STYLE, styles[Math.min((meta >> 1) & 3, styles.length - 1)]);
+        return getDefaultState().withProperty(AXIS, (meta & 1) == 0 ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
     }
 
     @Override
     public int getMetaFromState(IBlockState state)
     {
-        return (state.getValue(AXIS) == EnumFacing.Axis.X ? 1 : 0) | state.getValue(STYLE).ordinal() << 1;
+        return state.getValue(AXIS) == EnumFacing.Axis.X ? 1 : 0;
     }
 
     // -----------------------------------------------------------------------
@@ -184,25 +155,31 @@ public class BlockCrossarmSpacer extends Block
         world.setBlockToAir(pos);
     }
 
-    /** The Engineer's Hammer steps a fiberglass spacer's washers: none, square, round. */
-    @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
-                                    EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ)
-    {
-        if (kind != Kind.FIBERGLASS || !Utils.isHammer(player.getHeldItem(hand)))
-            return false;
-        if (world.isRemote)
-            return true;
-        Style next = state.getValue(STYLE).next();
-        world.setBlockState(pos, state.withProperty(STYLE, next), 3);
-        player.sendStatusMessage(new TextComponentTranslation("realgrid.crossarm_spacer.style." + next.getName()), true);
-        return true;
-    }
-
     @Override
     public int damageDropped(IBlockState state)
     {
         return 0;
+    }
+
+    /** Every double-arming bolt drops as the one bolt item, the old fiberglass block included. */
+    @Override
+    public Item getItemDropped(IBlockState state, Random rand, int fortune)
+    {
+        return Item.getItemFromBlock(ModBlocks.CROSSARM_SPACER_WOOD);
+    }
+
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos, EntityPlayer player)
+    {
+        return new ItemStack(ModBlocks.CROSSARM_SPACER_WOOD);
+    }
+
+    /** Only the bolt is offered; the old fiberglass block is kept out of the creative tab and JEI. */
+    @Override
+    public void getSubBlocks(CreativeTabs tab, NonNullList<ItemStack> items)
+    {
+        if (kind == Kind.WOOD)
+            super.getSubBlocks(tab, items);
     }
 
     // -----------------------------------------------------------------------
