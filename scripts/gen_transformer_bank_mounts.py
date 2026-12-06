@@ -56,6 +56,42 @@ CENTRE_FRAME_Y = (-0.3, 2.3)                         # the centre's pole frame r
 TAPERED_CAGE_Y = (0.45, 1.35)                        # where a tapered LADWP arm meets its cage at the centre
 
 
+FLUSH_INSET = 0.1 * PX                               # how far a face sunk behind another's is moved
+
+
+class FrameObj(Obj):
+    """An Obj whose boxes never z-fight. Frame members overlap at their joints, so two of them often
+    share an outer face plane; drawn as they are, the two faces flicker through each other (the
+    'texture conflicts' of issue #48). A face lying in the plane of an earlier box's face, facing the
+    same way and overlapping it, is sunk FLUSH_INSET into its own box, behind the earlier face, and
+    further while that plane is taken too."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.faces = []                                  # (axis, sign, plane, (lo, hi) on the other two axes)
+
+    def taken(self, axis, sign, plane, span):
+        return any(f[0] == axis and f[1] == sign and abs(f[2] - plane) < 1e-6 and overlaps(f[3], span)
+                   for f in self.faces)
+
+    def box(self, lo, hi):
+        lo, hi = list(lo), list(hi)
+        for axis in range(3):
+            span = [(lo[a], hi[a]) for a in range(3) if a != axis]
+            while self.taken(axis, -1, lo[axis], span):
+                lo[axis] += FLUSH_INSET
+            while self.taken(axis, 1, hi[axis], span):
+                hi[axis] -= FLUSH_INSET
+        for axis in range(3):                            # record the faces where they are drawn
+            span = [(lo[a], hi[a]) for a in range(3) if a != axis]
+            self.faces += [(axis, -1, lo[axis], span), (axis, 1, hi[axis], span)]
+        super().box(tuple(lo), tuple(hi))
+
+
+def overlaps(a, b):
+    return all(min(a[k][1], b[k][1]) - max(a[k][0], b[k][0]) > 1e-6 for k in range(2))
+
+
 def rail_x(obj, y0, y1, z0, z1):
     """Horizontal member across the frame (along x) at a lug band."""
     obj.box((0.0, y0, z0), (1.0, y0 + BAR, z1))
@@ -66,7 +102,7 @@ def h_bracket_model(name):
     """Two-transformer bracket. The tanks stand on either side of it facing outwards, and a tank's
     back lugs sit in the middle of its block's depth (5-11 pixels), not at the pole, so the cross
     bars run along that centre line and standoff arms carry them back to a plate on the pole."""
-    obj = Obj('transformer_bank_mount_%s' % name, 'transformer_bank_mount.mtl', HEADER)
+    obj = FrameObj('transformer_bank_mount_%s' % name, 'transformer_bank_mount.mtl', HEADER)
     lo, hi = LUG_BANDS[0][0] - PX, LUG_BANDS[1][1] + PX
     obj.use('clamp')
     obj.box((5 * PX, lo, 15 * PX), (11 * PX, hi, 1.0))                   # plate on the pole
@@ -113,8 +149,13 @@ def draw_centre(d):
         for x0 in (0.0, 1.0 - BAR):                                     # cage sides back to the frame
             d.box((x0, b0, 0.0), (x0 + BAR, b0 + BAR, 1.0 - 3 * PX))
             d.box((x0, b1 - BAR, 0.0), (x0 + BAR, b1, 1.0 - 3 * PX))
+        back = 1.0 - 3 * PX                                             # back rails: the cage onto the frame
+        d.box((0.0, b0, back - BAR), (1.0, b0 + BAR, back))
+        d.box((0.0, b1 - BAR, back - BAR), (1.0, b1, back))
     for x0 in (0.0, 1.0 - BAR):                                         # cage corner posts
         for z0 in (0.0, 1.0 - 3 * PX - BAR):
+            d.box((x0, LUG_BANDS[0][0], z0), (x0 + BAR, LUG_BANDS[1][1], z0 + BAR))
+        for z0 in (LUG_DEPTH[0], LUG_DEPTH[1] - BAR):                   # side posts the arms' cages bolt to
             d.box((x0, LUG_BANDS[0][0], z0), (x0 + BAR, LUG_BANDS[1][1], z0 + BAR))
     d.use('clamp')
     for y in (0.15, 1.6):                                               # plates bolted through the pole
@@ -150,7 +191,7 @@ def draw_arm(d, style):
 
 
 def part_model(name, style, part):
-    obj = Obj('transformer_bank_mount_%s_%s' % (name, part), 'transformer_bank_mount.mtl', HEADER)
+    obj = FrameObj('transformer_bank_mount_%s_%s' % (name, part), 'transformer_bank_mount.mtl', HEADER)
     if part == 'center':
         draw_centre(Mirror(obj, False))
     else:
@@ -160,7 +201,7 @@ def part_model(name, style, part):
 
 def item_model(name, style):
     """The whole frame, for the item: the arms either side of the centre."""
-    obj = Obj('transformer_bank_mount_%s_item' % name, 'transformer_bank_mount.mtl', HEADER)
+    obj = FrameObj('transformer_bank_mount_%s_item' % name, 'transformer_bank_mount.mtl', HEADER)
     draw_centre(Mirror(obj, False))
     draw_arm(Mirror(obj, False, -1.0), style)
     draw_arm(Mirror(obj, True, 1.0), style)
