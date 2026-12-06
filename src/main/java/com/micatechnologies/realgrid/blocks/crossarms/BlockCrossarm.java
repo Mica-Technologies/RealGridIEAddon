@@ -195,15 +195,17 @@ public class BlockCrossarm extends Block implements IRealGridTileEntityProvider
      * @param face the pole's face the arm is against
      * @return whether the block at {@code at} is a pole an arm can be bolted to: anything solid on
      *         that face, such as a log, or another mod's pole (CSM's fiberglass poles), whose faces
-     *         are not full blocks. RealGrid's own pole hardware is not a pole.
+     *         are not full blocks. Nothing of RealGrid's own is a pole: an insulator or cutoff switch
+     *         hung off an arm's back face reports a solid face too (the default), and counting it
+     *         drew a pole bolt or fiberglass bracket on the arm and held the arm up.
      */
     public static boolean isPole(IBlockAccess world, BlockPos at, EnumFacing face)
     {
         IBlockState state = world.getBlockState(at);
-        if (state.getBlockFaceShape(world, at, face) == BlockFaceShape.SOLID)
-            return true;
         ResourceLocation id = state.getBlock().getRegistryName();
-        return id != null && !RealGrid.MODID.equals(id.getNamespace()) && id.getPath().contains("pole");
+        if (id == null || RealGrid.MODID.equals(id.getNamespace()))
+            return false;
+        return state.getBlockFaceShape(world, at, face) == BlockFaceShape.SOLID || id.getPath().contains("pole");
     }
 
     // -----------------------------------------------------------------------
