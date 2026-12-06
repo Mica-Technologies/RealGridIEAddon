@@ -26,12 +26,20 @@ point to the arm's centre line), so each model needs only one copy per kind,
 `<model>_arm_<front|back|end_left|end_right>`, whatever the facing. Which models these are is
 read from the Java sources (InsulatorGeometry presets, the cutoff blocks), and the lifts must match
 InsulatorGeometry and BlockCutoffSwitchBase.ARM_LIFT_PX.
+
+A side-mount insulator's copies also get LADWP's small side-mount bracket (issue #46): a galvanized
+cradle round the insulator's base, hooked over the top of the arm and bolted down through it, fitted
+to each model's own base. It is drawn in the model, not the arm, so the arm needs no more state;
+nothing moves, so the wire point and box are unchanged. Dead-ends and cutoffs keep the arm's plain
+eyebolt.
 """
 
 import glob
 import json
 import os
 import re
+
+import model_uv
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'realgrid')
 MODEL_DIR = os.path.join(ROOT, 'models', 'block')
@@ -96,8 +104,55 @@ def ccw(d):
     return d[1], -d[0]
 
 
+BRACKET_TEXTURE = 'realgrid:blocks/crossarm_galvanized'
+BRACKET_PLATE = 0.6                     # the bracket's plate thickness, in pixels
+
+
+def rotate_point(p, y):
+    """A point turned as a blockstate 'y' turns a model: clockwise seen from above, about the block's centre."""
+    x, yy, z = p
+    for _ in range((y // 90) % 4):
+        x, z = 16 - z, x
+    return [x, yy, z]
+
+
+def with_bracket(model, y_north):
+    """The model with LADWP's side-mount bracket added (issue #46).
+
+    The bracket is laid out facing north, then turned into the model's own frame. Facing north, the
+    insulator reaches out along -z with its base at the back of its block (z 16), against the arm.
+    Whatever the seat, before the seat's lift and shift the arm's face is at z 16 and its top at
+    y 12 (its centre line, at y 9, is the wire point's height)."""
+    north = [[rotate_point(e['from'], y_north), rotate_point(e['to'], y_north)] for e in model.get('elements', [])]
+    base = [pts for pts in north if max(pts[0][2], pts[1][2]) >= 15.4]       # the pieces against the arm
+    if not base:
+        return model
+    x0 = min(min(a[0], b[0]) for a, b in base)
+    x1 = max(max(a[0], b[0]) for a, b in base)
+    y0 = min(min(a[1], b[1]) for a, b in base)
+    t = BRACKET_PLATE
+    boxes = [
+        ((x0 - t, y0 - t, 13.5), (x1 + t, y0, 16)),            # seat under the insulator's base
+        ((x0 - t, y0 - t, 14.5), (x0, 12 + t, 16)),            # a cheek up each side of it
+        ((x1, y0 - t, 14.5), (x1 + t, 12 + t, 16)),
+        ((x0 - t, 12, 14.5), (x1 + t, 12 + t, 21)),            # lip hooked over the arm's top
+        ((7, 12 + t, 18), (9, 13.2, 20)),                      # through-bolt: nut on top of the arm
+        ((7, 5.4, 18), (9, 6, 20)),                            # and under it
+    ]
+    out = json.loads(json.dumps(model))
+    out.setdefault('textures', {})['rg_bracket'] = BRACKET_TEXTURE
+    back = -y_north % 360
+    for lo, hi in boxes:
+        a, b = rotate_point(list(lo), back), rotate_point(list(hi), back)
+        lo2 = [round(min(a[i], b[i]), 4) for i in range(3)]
+        hi2 = [round(max(a[i], b[i]), 4) for i in range(3)]
+        out['elements'].append({'name': 'side_mount_bracket', 'from': lo2, 'to': hi2,
+                                'faces': model_uv.faces(lo2, hi2, '#rg_bracket')})
+    return out
+
+
 def back_hung():
-    """(registry name, lift) of every side-mount and dead-end insulator and every cutoff switch."""
+    """(registry name, lift, kind) of every side-mount and dead-end insulator and every cutoff switch."""
     out = []
     for te in sorted(glob.glob(os.path.join(JAVA, 'insulators', 'TileEntity*.java'))):
         m = re.search(r'InsulatorGeometry\.(DEAD_END|SIDE_MOUNT)', open(te, encoding='utf-8').read())
@@ -106,12 +161,12 @@ def back_hung():
         block = os.path.join(os.path.dirname(te), 'Block' + os.path.basename(te)[len('TileEntity'):])
         reg = re.search(r'super\("([^"]+)"', open(block, encoding='utf-8').read())
         if reg:
-            out.append((reg.group(1), LIFTS[m.group(1)]))
+            out.append((reg.group(1), LIFTS[m.group(1)], m.group(1)))
     for block in sorted(glob.glob(os.path.join(JAVA, 'cutoffs', 'BlockCutoffSwitch[0-9]*.java')) +
                         glob.glob(os.path.join(JAVA, 'cutoffs', 'BlockCutoffSwitch.java'))):
         reg = re.search(r'super\("([^"]+)"', open(block, encoding='utf-8').read())
         if reg:
-            out.append((reg.group(1), LIFTS['CUTOFF']))
+            out.append((reg.group(1), LIFTS['CUTOFF'], 'CUTOFF'))
     return out
 
 
@@ -142,7 +197,7 @@ def model_path(base):
     return os.path.join(MODEL_DIR, base.split(':')[1].split('/', 1)[1] + '.json')
 
 
-def back_hung_blockstate(reg, lift):
+def back_hung_blockstate(reg, lift, kind):
     bs_path = os.path.join(BLOCKSTATE_DIR, reg + '.json')
     bs = json.load(open(bs_path, encoding='utf-8'))
     v = bs['variants']
@@ -164,16 +219,18 @@ def back_hung_blockstate(reg, lift):
     offsets = arm_offsets(ys['north'], lift)
     for base in bases:
         model = json.load(open(model_path(base), encoding='utf-8'))
-        for kind, off in offsets.items():
-            with open(model_path(base)[:-5] + '_arm_%s.json' % kind, 'w', newline='\n') as f:
+        if kind == 'SIDE_MOUNT':
+            model = with_bracket(model, ys['north'])
+        for seat, off in offsets.items():
+            with open(model_path(base)[:-5] + '_arm_%s.json' % seat, 'w', newline='\n') as f:
                 json.dump(moved(model, *off), f, indent=2)
                 f.write('\n')
     variants = {}
     for facing, y in ys.items():
-        for kind in ('none',) + ARM_KINDS:
+        for seat in ('none',) + ARM_KINDS:
             for active, base in (actives.items() if actives else [(None, default_base)]):
-                b = base if kind == 'none' else '%s_arm_%s' % (base, kind)
-                key = 'active=%s,arm=%s,facing=%s' % (active, kind, facing) if active else 'arm=%s,facing=%s' % (kind, facing)
+                b = base if seat == 'none' else '%s_arm_%s' % (base, seat)
+                key = 'active=%s,arm=%s,facing=%s' % (active, seat, facing) if active else 'arm=%s,facing=%s' % (seat, facing)
                 variants[key] = {'model': bs['defaults']['model'], 'custom': {'base': b}, 'y': y}
     variants['inventory'] = v['inventory']
     bs['variants'] = variants
@@ -183,8 +240,8 @@ def back_hung_blockstate(reg, lift):
 
 
 def main():
-    for reg, lift in back_hung():
-        back_hung_blockstate(reg, lift)
+    for reg, lift, kind in back_hung():
+        back_hung_blockstate(reg, lift, kind)
     for reg in TOP_INSULATORS:
         bs_path = os.path.join(BLOCKSTATE_DIR, reg + '.json')
         bs = json.load(open(bs_path, encoding='utf-8'))
