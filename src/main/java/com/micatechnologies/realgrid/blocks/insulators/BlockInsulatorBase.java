@@ -3,7 +3,11 @@ package com.micatechnologies.realgrid.blocks.insulators;
 import blusunrize.immersiveengineering.api.IEProperties;
 import blusunrize.immersiveengineering.api.energy.wires.TileEntityImmersiveConnectable;
 import com.micatechnologies.realgrid.RealGrid;
+import com.micatechnologies.realgrid.blocks.bankmounts.BlockTransformerBankMount;
 import com.micatechnologies.realgrid.blocks.crossarms.ArmSeat;
+import com.micatechnologies.realgrid.blocks.cutoffs.BlockCutoffSwitchBase;
+import com.micatechnologies.realgrid.blocks.lightmounts.BlockPoleLightMount;
+import com.micatechnologies.realgrid.blocks.lightmounts.BlockPoleLightMountTip;
 import com.micatechnologies.realgrid.init.IRealGridTileEntityProvider;
 import com.micatechnologies.realgrid.init.RealGridRegistry;
 import net.minecraft.block.Block;
@@ -33,6 +37,10 @@ import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Abstract base block for all insulator variants.
@@ -199,6 +207,10 @@ public abstract class BlockInsulatorBase extends Block implements ITileEntityPro
      * insulator already built on that guess the moment a neighbour updated. This catches the case the
      * issue describes, an insulator left hanging in mid air, and leaves anything still touching a block
      * alone.
+     *
+     * <p>Hung hardware does not hold itself up (see {@link #hasAnySupport}): a group of insulators
+     * touching only each other once their pole is gone drops, one after another, as each removal
+     * updates the next.
      */
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos)
@@ -212,15 +224,55 @@ public abstract class BlockInsulatorBase extends Block implements ITileEntityPro
         world.setBlockToAir(pos);
     }
 
+    /** How many touching pieces of hung hardware to search before assuming the group is held up. */
+    private static final int MAX_GROUP = 256;
+
     /**
-     * @return true if any of the six neighbouring blocks is solid enough to hold an insulator
+     * @return whether the block is hardware that hangs off something rather than holding anything up:
+     *         insulators, cutoff switches, pole light mounts (and their tips) and transformer bank mount
+     *         frames. Their materials are solid, so without this a group of them touching each other
+     *         held itself up in mid air once the pole under it was gone.
+     */
+    public static boolean isHungHardware(Block block)
+    {
+        return block instanceof BlockInsulatorBase
+            || block instanceof BlockCutoffSwitchBase
+            || block instanceof BlockPoleLightMount
+            || block instanceof BlockPoleLightMountTip
+            || block instanceof BlockTransformerBankMount;
+    }
+
+    /**
+     * @return true if the hung hardware at {@code pos}, or any hung hardware touching it through an
+     *         unbroken chain of hung hardware, has a solid neighbour that is not itself hung hardware
+     *         (a pole, a crossarm, the ground). A group too large to search is taken as held up, so a
+     *         big build is never dropped by mistake.
      */
     public static boolean hasAnySupport(World world, BlockPos pos)
     {
-        for (EnumFacing side : EnumFacing.VALUES)
+        Set<BlockPos> seen = new HashSet<>();
+        Deque<BlockPos> todo = new ArrayDeque<>();
+        seen.add(pos);
+        todo.add(pos);
+        while (!todo.isEmpty())
         {
-            if (world.getBlockState(pos.offset(side)).getMaterial().isSolid())
+            if (seen.size() > MAX_GROUP)
                 return true;
+            BlockPos at = todo.poll();
+            for (EnumFacing side : EnumFacing.VALUES)
+            {
+                BlockPos next = at.offset(side);
+                if (seen.contains(next) || !world.isBlockLoaded(next))
+                    continue;
+                IBlockState neighbour = world.getBlockState(next);
+                if (isHungHardware(neighbour.getBlock()))
+                {
+                    seen.add(next);
+                    todo.add(next);
+                }
+                else if (neighbour.getMaterial().isSolid())
+                    return true;
+            }
         }
         return false;
     }
