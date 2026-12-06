@@ -4,6 +4,6 @@ public class TileEntityMacLeanPIOldSide extends TileEntityInsulatorBase
 {
     public TileEntityMacLeanPIOldSide()
     {
-        super(InsulatorGeometry.SIDE_MOUNT);
+        super(InsulatorGeometry.SIDE_MOUNT.raisedBy(3));
     }
 }

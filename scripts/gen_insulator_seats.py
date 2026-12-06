@@ -116,13 +116,13 @@ def rotate_point(p, y):
     return [x, yy, z]
 
 
-def with_bracket(model, y_north):
+def with_bracket(model, y_north, lift):
     """The model with LADWP's side-mount bracket added (issue #46).
 
     The bracket is laid out facing north, then turned into the model's own frame. Facing north, the
     insulator reaches out along -z with its base at the back of its block (z 16), against the arm.
-    Whatever the seat, before the seat's lift and shift the arm's face is at z 16 and its top at
-    y 12 (its centre line, at y 9, is the wire point's height)."""
+    Whatever the seat, before the seat's shift the arm's face is at z 16, and before the lift its top
+    is at y 16 - lift and its bottom 6 px lower."""
     north = [[rotate_point(e['from'], y_north), rotate_point(e['to'], y_north)] for e in model.get('elements', [])]
     base = [pts for pts in north if max(pts[0][2], pts[1][2]) >= 15.4]       # the pieces against the arm
     if not base:
@@ -131,13 +131,14 @@ def with_bracket(model, y_north):
     x1 = max(max(a[0], b[0]) for a, b in base)
     y0 = min(min(a[1], b[1]) for a, b in base)
     t = BRACKET_PLATE
+    top, bottom = 16 - lift, 10 - lift
     boxes = [
         ((x0 - t, y0 - t, 13.5), (x1 + t, y0, 16)),            # seat under the insulator's base
-        ((x0 - t, y0 - t, 14.5), (x0, 12 + t, 16)),            # a cheek up each side of it
-        ((x1, y0 - t, 14.5), (x1 + t, 12 + t, 16)),
-        ((x0 - t, 12, 14.5), (x1 + t, 12 + t, 21)),            # lip hooked over the arm's top
-        ((7, 12 + t, 18), (9, 13.2, 20)),                      # through-bolt: nut on top of the arm
-        ((7, 5.4, 18), (9, 6, 20)),                            # and under it
+        ((x0 - t, y0 - t, 14.5), (x0, top + t, 16)),           # a cheek up each side of it
+        ((x1, y0 - t, 14.5), (x1 + t, top + t, 16)),
+        ((x0 - t, top, 14.5), (x1 + t, top + t, 21)),          # lip hooked over the arm's top
+        ((7, top + t, 18), (9, top + 2 * t, 20)),              # through-bolt: nut on top of the arm
+        ((7, bottom - t, 18), (9, bottom, 20)),                # and under it
     ]
     out = json.loads(json.dumps(model))
     out.setdefault('textures', {})['rg_bracket'] = BRACKET_TEXTURE
@@ -155,13 +156,16 @@ def back_hung():
     """(registry name, lift, kind) of every side-mount and dead-end insulator and every cutoff switch."""
     out = []
     for te in sorted(glob.glob(os.path.join(JAVA, 'insulators', 'TileEntity*.java'))):
-        m = re.search(r'InsulatorGeometry\.(DEAD_END|SIDE_MOUNT)', open(te, encoding='utf-8').read())
+        m = re.search(r'InsulatorGeometry\.(DEAD_END|SIDE_MOUNT)(?:\.raisedBy\((-?[\d.]+)\))?',
+                      open(te, encoding='utf-8').read())
         if not m:
             continue
+        raise_px = float(m.group(2) or 0)                       # InsulatorGeometry.raisedBy
+        lift = LIFTS[m.group(1)] - (int(raise_px) if raise_px == int(raise_px) else raise_px)
         block = os.path.join(os.path.dirname(te), 'Block' + os.path.basename(te)[len('TileEntity'):])
         reg = re.search(r'super\("([^"]+)"', open(block, encoding='utf-8').read())
         if reg:
-            out.append((reg.group(1), LIFTS[m.group(1)], m.group(1)))
+            out.append((reg.group(1), lift, m.group(1)))
     for block in sorted(glob.glob(os.path.join(JAVA, 'cutoffs', 'BlockCutoffSwitch[0-9]*.java')) +
                         glob.glob(os.path.join(JAVA, 'cutoffs', 'BlockCutoffSwitch.java'))):
         reg = re.search(r'super\("([^"]+)"', open(block, encoding='utf-8').read())
@@ -220,7 +224,7 @@ def back_hung_blockstate(reg, lift, kind):
     for base in bases:
         model = json.load(open(model_path(base), encoding='utf-8'))
         if kind == 'SIDE_MOUNT':
-            model = with_bracket(model, ys['north'])
+            model = with_bracket(model, ys['north'], lift)
         for seat, off in offsets.items():
             with open(model_path(base)[:-5] + '_arm_%s.json' % seat, 'w', newline='\n') as f:
                 json.dump(moved(model, *off), f, indent=2)
