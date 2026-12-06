@@ -22,7 +22,9 @@ import net.minecraft.world.World;
 /**
  * A V-brace under a crossarm, issue #38: wood or galvanized steel, for wooden arms. It goes in front
  * of the pole one block below the arm. Its point is bolted to the pole's face, and a leg runs up
- * to the arm's front face, one block out, on each side where the arm carries on that far.
+ * under the arm to a clamp on its underside, about 1.4 blocks out (on the next segment along), on
+ * each side where the arm carries on that far. The legs stay under the arm, clear of its front face
+ * where the signs and bolts are (issue #44).
  *
  * <p>Only {@link #FACING} (away from the pole, as the arm's) is stored. {@link #LEFT} and
  * {@link #RIGHT}, whether each leg is drawn, are worked out from the arm above each time (fence
