@@ -38,6 +38,8 @@ import os
 import struct
 import zlib
 
+from hand_made import is_hand_made
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'realgrid')
 MODEL_DIR = os.path.join(ROOT, 'models', 'block', 'pole_light_mount')
 BLOCKSTATE_DIR = os.path.join(ROOT, 'blockstates')
@@ -480,6 +482,8 @@ def blockstate(length):
 
 
 def png(path, pixels, size=16):
+    if is_hand_made(path):                          # reworked by hand: see hand_made.py
+        return
     raw = b''.join(b'\x00' + bytes(v for px in pixels[y * size:(y + 1) * size] for v in px) for y in range(size))
     chunk = lambda tag, data: struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
     with open(path, 'wb') as f:
@@ -497,6 +501,8 @@ def textured(base, spread):
 
 
 def write(path, text):
+    if is_hand_made(path):                          # reworked by hand: see hand_made.py
+        return
     with open(path, 'w', newline='\n') as f:
         f.write(text)
 

@@ -38,6 +38,7 @@ import json
 import os
 
 import model_uv
+from hand_made import is_hand_made
 from gen_pole_light_mounts import Obj, png, textured, write
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'realgrid')
@@ -256,6 +257,8 @@ def item_model(material):
 
 
 def write_json(path, data):
+    if is_hand_made(path):                          # reworked by hand: see hand_made.py
+        return
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, indent=2)
         f.write('\n')
