@@ -39,6 +39,9 @@ def faces(lo, hi, texture):
 
 def png_rgb(path, pixels, width, height):
     """Writes an RGB PNG of any size (gen_pole_light_mounts.png is 16 px square only)."""
+    from hand_made import is_hand_made
+    if is_hand_made(path):                          # reworked by hand: see hand_made.py
+        return
     import struct
     import zlib
     raw = b''.join(b'\x00' + bytes(v for px in pixels[y * width:(y + 1) * width] for v in px) for y in range(height))
