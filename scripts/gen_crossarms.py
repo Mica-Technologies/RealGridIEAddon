@@ -176,6 +176,10 @@ ARM_PARTS = {
     'back_fit': ('steel', [((6.5, 11.5, 16), (9.5, 14.5, 16.4)), ((7.5, 12.25, 16.4), (8.5, 13.75, 17.6))]),
     'left_fit': ('steel', [((-0.4, 11.5, 11.5), (0, 14.5, 14.5)), ((-1.6, 12.25, 12.5), (-0.4, 13.75, 13.5))]),
     'right_fit': ('steel', [((16, 11.5, 11.5), (16.4, 14.5, 14.5)), ((16.4, 12.25, 12.5), (17.6, 13.75, 13.5))]),
+    # The far end of a front or back eyebolt, which goes through the arm (issue #47): a square washer
+    # and nut on the opposite face.
+    'front_fit_nut': ('steel', [((6.5, 11.5, 16), (9.5, 14.5, 16.4)), ((7, 12, 16.4), (9, 14, 17))]),
+    'back_fit_nut': ('steel', [((6.5, 11.5, 9.6), (9.5, 14.5, 10)), ((7, 12, 9), (9, 14, 9.6))]),
 }
 PART_WHEN = {
     'beam': {},
@@ -188,6 +192,8 @@ PART_WHEN = {
     'back_fit': {'back_fit': 'true'},
     'left_fit': {'left_fit': 'true'},
     'right_fit': {'right_fit': 'true'},
+    'front_fit_nut': {'front_fit': 'true', 'pole': 'false'},   # against a pole, the nut is inside the pole
+    'back_fit_nut': {'back_fit': 'true'},
 }
 
 

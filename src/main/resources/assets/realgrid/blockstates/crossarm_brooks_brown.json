@@ -102,6 +102,27 @@
     },
     {
       "when": {
+        "front_fit": "true",
+        "pole": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/front_fit_nut",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "back_fit": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/back_fit_nut",
+        "y": 0
+      }
+    },
+    {
+      "when": {
         "sign": "high_nailed",
         "facing": "north"
       },
@@ -284,6 +305,27 @@
     },
     {
       "when": {
+        "front_fit": "true",
+        "pole": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/front_fit_nut",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "back_fit": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/back_fit_nut",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "sign": "high_nailed",
         "facing": "east"
       },
@@ -466,6 +508,27 @@
     },
     {
       "when": {
+        "front_fit": "true",
+        "pole": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/front_fit_nut",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "back_fit": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/back_fit_nut",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "sign": "high_nailed",
         "facing": "south"
       },
@@ -643,6 +706,27 @@
       },
       "apply": {
         "model": "realgrid:crossarm/brooks_brown/right_fit",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "front_fit": "true",
+        "pole": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/front_fit_nut",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "back_fit": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realgrid:crossarm/brooks_brown/back_fit_nut",
         "y": 270
       }
     },
