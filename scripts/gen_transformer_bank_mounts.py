@@ -22,10 +22,13 @@ a log, their back lugs at the edge of the frame's block:
     centre is a tall channel frame bolted to the pole, reaching above and below the tanks, with a
     cage out front at the lug bands that carries the front tank. Each arm runs from a post at the
     side tank's lugs to a small cage beside the centre.
-      * LADWP: the arms taper from the tall post to a shorter cage, so the pair reads as an X.
-      * SCE:   straight arms, level at the lug bands.
+      * LADWP: the side tank bolts to a ladder frame whose corners taper in to a small cage at the
+        centre, so the pair reads as an X (issue #35's close-up photo).
+      * SCE:   C-channels run straight along the lug bands into the centre, with a knee brace down
+        to the pole (issue #35's SCE photos).
   - two-transformer bank: an H-shaped bracket standing off the pole: cross bars at the lug heights
-    on the tanks' centre line, arms back to a plate on the pole, and one tank on each side.
+    on the tanks' centre line, tall side uprights, arms back to a plate on the pole, and one tank
+    on each side.
 """
 
 import json
@@ -54,6 +57,7 @@ PARTS = ('center', 'left', 'right')
 LUG_DEPTH = (5 * PX, 11 * PX)                        # a tank's back lugs, across its block's depth
 CENTRE_FRAME_Y = (-0.3, 2.3)                         # the centre's pole frame reaches above and below the tanks
 TAPERED_CAGE_Y = (0.45, 1.35)                        # where a tapered LADWP arm meets its cage at the centre
+LADDER_Z = (2 * PX, 14 * PX)                         # depth of the LADWP ladder frame the side tank bolts to
 
 
 FLUSH_INSET = 0.1 * PX                               # how far a face sunk behind another's is moved
@@ -113,6 +117,8 @@ def h_bracket_model(name):
         obj.box((7 * PX, y0 + PX, 9.5 * PX), (9 * PX, y1 - PX, 15 * PX))  # standoff back to the pole
         for x0, x1 in ((0.0, PX), (1.0 - PX, 1.0)):                       # pads the tanks' lugs bolt to
             obj.box((x0, y0 - PX, 5 * PX), (x1, y1 + PX, 11 * PX))
+    for x0 in (PX, 1.0 - PX - BAR):                                       # side uprights, past the tanks' lugs
+        obj.box((x0, PX, 7 * PX), (x0 + BAR, 31 * PX, 9 * PX))
     return obj.text()
 
 
@@ -163,31 +169,66 @@ def draw_centre(d):
 
 
 def draw_arm(d, style):
-    """One arm, drawn as the left one: the side tank's post at x = 0, the cage against the centre at x = 1."""
+    """One arm, drawn as the left one: the side tank's end at x = 0, the centre at x = 1."""
+    if style == 'x':
+        draw_ladwp_arm(d)
+    else:
+        draw_sce_arm(d)
+
+
+def lug_pads(d):
+    """Pads under the side tank's back lugs, at the arm's outer end."""
     z0, z1 = LUG_DEPTH
-    post_lo, post_hi = LUG_BANDS[0][0] - PX, LUG_BANDS[1][1] + PX
-    cage_lo, cage_hi = TAPERED_CAGE_Y if style == 'x' else (post_lo, post_hi)
+    d.use('clamp')
+    for b0, b1 in LUG_BANDS:
+        d.box((0.0, b0 - PX, z0), (PX, b1 + PX, z1))
+
+
+def draw_ladwp_arm(d):
+    """LADWP: the side tank bolts to a rectangular ladder frame (uprights, a rung at the top, the
+    bottom and between the lug bands), and the frame's four corners taper in to a small cage beside
+    the centre, so the arm narrows in plan as well as in elevation and the pair reads as an X."""
+    z0, z1 = LUG_DEPTH
+    lo, hi = LUG_BANDS[0][0] - PX, LUG_BANDS[1][1] + PX
+    lz0, lz1 = LADDER_Z
+    cage_lo, cage_hi = TAPERED_CAGE_Y
     cx0, cx1 = 1.0 - 4 * PX, 1.0
     d.use('metal')
-    d.box((0.0, post_lo, z0 + PX), (BAR, post_hi, z1 - PX))             # post the side tank bolts to
-    d.use('clamp')
-    for b0, b1 in LUG_BANDS:                                            # pads under the tank's lugs
-        d.box((0.0, b0 - PX, z0), (PX, b1 + PX, z1))
+    for z in (lz0, lz1 - BAR):                                          # ladder uprights
+        d.box((0.0, lo, z), (BAR, hi, z + BAR))
+    mid = (LUG_BANDS[0][1] + LUG_BANDS[1][0]) / 2
+    for y in (lo, mid - BAR / 2, hi - BAR):                             # ladder rungs
+        d.box((0.0, y, lz0), (BAR, y + BAR, lz1))
+    lug_pads(d)
     d.use('metal')
     for z in (z0, z1 - BAR):                                            # the small cage at the centre
         for x in (cx0, cx1 - BAR):
             d.box((x, cage_lo, z), (x + BAR, cage_hi, z + BAR))
     for y in (cage_lo, cage_hi - BAR):
         d.box((cx0, y, z0), (cx1, y + BAR, z1))
-    r = BAR * 0.7                                                        # members from the post to the cage
-    for z in (z0 + BAR / 2, z1 - BAR / 2):
-        if style == 'x':
-            d.tube([(BAR, post_hi - BAR / 2, z), (cx0, cage_hi - BAR / 2, z)], r)
-            d.tube([(BAR, post_lo + BAR / 2, z), (cx0, cage_lo + BAR / 2, z)], r)
-        else:
-            for b0, b1 in LUG_BANDS:
-                ym = (b0 + b1) / 2
-                d.box((BAR, ym - BAR / 2, z - BAR / 2), (cx0, ym + BAR / 2, z + BAR / 2))
+    r = BAR * 0.7                                                        # members from the ladder's corners to the cage's
+    for lz, cz in ((lz0 + BAR / 2, z0 + BAR / 2), (lz1 - BAR / 2, z1 - BAR / 2)):
+        d.tube([(BAR, hi - BAR / 2, lz), (cx0, cage_hi - BAR / 2, cz)], r)
+        d.tube([(BAR, lo + BAR / 2, lz), (cx0, cage_lo + BAR / 2, cz)], r)
+
+
+def draw_sce_arm(d):
+    """SCE: a C-channel along each lug band runs straight from the side tank's end bracket into the
+    centre, open to the front, and a knee brace runs from the lower channel down to the centre's
+    frame on the pole."""
+    z0, z1 = LUG_DEPTH
+    lo, hi = LUG_BANDS[0][0] - PX, LUG_BANDS[1][1] + PX
+    d.use('metal')
+    d.box((0.0, lo, z0), (BAR, hi, z1))                                 # end bracket the side tank bolts to
+    lug_pads(d)
+    d.use('metal')
+    for b0, b1 in LUG_BANDS:                                            # channels: web at the back, flanges
+        d.box((BAR, b0, z1 - PX), (1.0, b1, z1))
+        d.box((BAR, b0, z0 + PX), (1.0, b0 + PX, z1 - PX))
+        d.box((BAR, b1 - PX, z0 + PX), (1.0, b1, z1 - PX))
+    frame_x = 1.0 + 3 * PX + BAR / 2                                    # the centre frame's upright on this side
+    d.tube([(0.3, LUG_BANDS[0][0], (z0 + z1) / 2),
+            (frame_x, CENTRE_FRAME_Y[0] + BAR, 1.0 - 1.5 * PX)], BAR * 0.6)
 
 
 def part_model(name, style, part):
